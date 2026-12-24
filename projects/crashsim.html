@@ -1,0 +1,97 @@
+<script type="application/json" class="project-meta">
+{
+  "title": "Simulating Real Crashes with World Models",
+  "start": "Oct 2026",
+  "end": "Dec 2026",
+  "github": "https://github.com/raghav74/NHTSA-sim-gen",
+  "tools": "NVIDIA Cosmos 3, CARLA, BeamNG, YOLO, NHTSA CISS",
+  "desc": "Turning NHTSA crash records into realistic dashcam crash videos using physics simulation and a video world model",
+  "excerpt": "Turning NHTSA crash records into realistic dashcam crash videos using physics simulation and a video world model",
+  "topics": "Computer Vision, Generative AI, Simulation",
+  "badges": [
+    "World Models",
+    "Physics Simulation",
+    "NVIDIA Cosmos 3"
+  ],
+  "thumbnail": "https://raw.githubusercontent.com/Rohith-Kumar-S/portfolio/main/images/crashsim/Media1.mp4",
+  "image": null,
+  "video": null,
+  "featured": true
+}
+</script>
+ 
+<!-- Overview: shown in the project popup -->
+ 
+<p>We turned real crash records from NHTSA into dashcam videos of those same crashes. Our final pipeline simulates each crash in a physics engine and uses the result to guide NVIDIA Cosmos 3. It produced the recorded collision in all 7 test cases, compared with 3 of 7 when Cosmos was given the crash record directly.</p>
+ 
+<img src="https://raw.githubusercontent.com/Rohith-Kumar-S/portfolio/main/images/crashsim/keyframes.jpg" alt="Four dashcam keyframes of a night intersection crash with an orange SUV, showing approach, midway, collision and rest" style="width:100%; height:auto; margin-bottom:1rem; border:1px solid #eee; border-radius:8px;">
+<p>Keyframes for one crash, showing the approach, midway, collision and rest positions</p>
+ 
+<h3>The Problem</h3>
+<p>Driver assistance systems need crash examples to train and test on, and usable ones are rare. Driving datasets like nuScenes have rich sensor data but no collisions. Crash video datasets like CCD and DoTA have collisions but no vehicle sensor data. NHTSA investigates thousands of crashes in detail through its Crash Investigation Sampling System (CISS), but those records have no video. We wanted to see if a world model could fill that gap by recreating specific documented crashes.</p>
+ 
+<h3>My Role</h3>
+<p>This was a two person capstone with Raghav Jadia. I set up Cosmos 3, worked out its action format using inverse dynamics, and ran the controllability experiments. I also annotated the scene diagrams and built Pipelines B and C, covering trajectory extraction, the CARLA and BeamNG replays, target tracking and pipeline evaluation. Raghav built the CISS data pipeline and prompt generator, ran Pipeline A and the human and VLM evaluation, and trained the models that fill in missing vehicle sensor data.</p>
+ 
+<h3>Data</h3>
+<p>We focused on crashes between two light vehicles. Each CISS case can include coded crash fields, an investigator narrative, a scaled scene diagram, and Event Data Recorder (EDR) readings such as speed and braking for the 5 seconds before impact. Of the 2,225 two vehicle cases in 2024, only 451 have EDR data for both vehicles.</p>
+ 
+<img src="https://raw.githubusercontent.com/Rohith-Kumar-S/portfolio/main/images/crashsim/scene_diagram.png" alt="Annotated NHTSA scene diagram of a rear end crash showing both vehicles at four timesteps with a 30 meter scale ruler" style="width:100%; height:auto; margin-bottom:1rem; border:1px solid #eee; border-radius:8px;">
+<p>A CISS scene diagram showing both vehicles from approach to collision</p>
+ 
+<h3>Method</h3>
+<p>We built three pipelines, each fixing a weakness in the one before it. The ego vehicle carries the dashcam and the target is the other vehicle.</p>
+ 
+<p><strong>Pipeline A, direct conditioning.</strong> Cosmos receives a prompt built from the crash record, with an optional start frame and ego action trajectory. Plain text prompts rarely produced a crash because the striking car tended to steer around the target. Action input made the ego follow its commanded path in 35 of 36 videos, but Cosmos accepts actions only for the ego, so the target could still move freely.</p>
+ 
+<p><strong>Pipeline B, reconstruction in CARLA.</strong> A YOLO model with oriented boxes, fine tuned on 80 diagrams I annotated, finds both vehicles and the scale ruler. A classifier picks the front of each vehicle, and the ruler converts pixels to meters. CARLA then replays both paths at the recorded EDR speeds. The replay gives Cosmos its start frame and ego action sequence.</p>
+ 
+<img src="https://raw.githubusercontent.com/Rohith-Kumar-S/portfolio/main/images/crashsim/pipeline_b.png" alt="Pipeline B flow from scene diagram through YOLO, heading and scale recovery, CARLA replay and Cosmos 3 to the crash video" style="width:100%; height:auto; margin-bottom:1rem; border:1px solid #eee; border-radius:8px;">
+<p>Pipeline B, from scene diagram to generated video</p>
+ 
+<p><strong>Pipeline C, keyframes from BeamNG.</strong> BeamNG replaces CARLA because its soft body physics can model real collision damage. Cosmos first generates an empty road video from the ego's motion. We then insert the target into four frames of that video, using its position and damage from BeamNG. Cosmos generates the full clip from those four keyframes. Reusing frames from one background video keeps the scene consistent and avoids the artifacts we saw when each keyframe was generated separately.</p>
+ 
+<img src="https://raw.githubusercontent.com/Rohith-Kumar-S/portfolio/main/images/crashsim/pipeline_c.png" alt="Pipeline C flow with an empty road backbone pass, a BeamNG simulation branch and a keyframe conditioning pass" style="width:100%; height:auto; margin-bottom:1rem; border:1px solid #eee; border-radius:8px;">
+<p>Pipeline C, combining the empty road video with BeamNG keyframes</p>
+ 
+<h3>Results</h3>
+<p>A human rater compared Pipeline C with the strongest Pipeline A setting on the same 7 crashes. Each number is how many videos matched the crash record.</p>
+ 
+<div style="overflow-x:auto; margin-bottom:1rem;">
+<table style="width:100%; border-collapse:collapse;">
+    <thead>
+        <tr>
+            <th style="text-align:left; padding:8px; border-bottom:2px solid #ccc;">Check</th>
+            <th style="text-align:center; padding:8px; border-bottom:2px solid #ccc;">Pipeline A</th>
+            <th style="text-align:center; padding:8px; border-bottom:2px solid #ccc;">Pipeline C</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr><td style="padding:8px; border-bottom:1px solid #ccc;">Vehicles collide</td><td style="text-align:center; padding:8px; border-bottom:1px solid #ccc;">3 of 7</td><td style="text-align:center; padding:8px; border-bottom:1px solid #ccc;"><strong>7 of 7</strong></td></tr>
+        <tr><td style="padding:8px; border-bottom:1px solid #ccc;">Collision happens on time</td><td style="text-align:center; padding:8px; border-bottom:1px solid #ccc;">2 of 7</td><td style="text-align:center; padding:8px; border-bottom:1px solid #ccc;"><strong>6 of 7</strong></td></tr>
+        <tr><td style="padding:8px; border-bottom:1px solid #ccc;">Target damaged in the right place</td><td style="text-align:center; padding:8px; border-bottom:1px solid #ccc;">2 of 7</td><td style="text-align:center; padding:8px; border-bottom:1px solid #ccc;"><strong>7 of 7</strong></td></tr>
+        <tr><td style="padding:8px; border-bottom:1px solid #ccc;">No debris before contact</td><td style="text-align:center; padding:8px; border-bottom:1px solid #ccc;">3 of 7</td><td style="text-align:center; padding:8px; border-bottom:1px solid #ccc;"><strong>7 of 7</strong></td></tr>
+    </tbody>
+</table>
+</div>
+ 
+<p>The keyframes already contain the collision and the damage, so part of this gain comes from the conditioning itself. Debris before contact is not set by the collision keyframes, and it improved as well.</p>
+ 
+<img src="https://raw.githubusercontent.com/Rohith-Kumar-S/portfolio/main/images/crashsim/beamng_vs_cosmos.jpg" alt="BeamNG simulation frames on the left and matching Cosmos frames on the right for a head on crash and a side impact" style="width:100%; height:auto; margin-bottom:1rem; border:1px solid #eee; border-radius:8px;">
+<p>BeamNG (left) and Cosmos (right) for a head on crash and a side impact</p>
+ 
+<p>Pipeline B was measured against its CARLA replay. Over 7 paired videos, it placed the target closer to the replay than Pipeline A in 6, and the median position error fell from about 110 to 70 pixels. Impact timing was still off, with the crash arriving a median of about half a second late. The target still could not be controlled directly, which is what led us to keyframes in Pipeline C.</p>
+ 
+<img src="https://raw.githubusercontent.com/Rohith-Kumar-S/portfolio/main/images/crashsim/pipeline_a_vs_b.png" alt="Paired plots of impact offset and position error for Pipelines A and B across seven videos" style="width:100%; height:auto; margin-bottom:1rem; border:1px solid #eee; border-radius:8px;">
+<p>Impact timing and target position error for the same 7 crashes, where zero is a perfect match with CARLA</p>
+ 
+<h3>Limitations</h3>
+<ul>
+    <li><strong>Small test set.</strong> Pipeline C was tested on 7 crashes, largely because Cosmos 3 Super needs a 40 GB A100 even when quantized.</li>
+    <li><strong>Motion after impact.</strong> No keyframes sit between the collision and rest positions, so movement there is not always physically consistent.</li>
+    <li><strong>Manual fixes.</strong> The diagram detector was trained on only 80 examples and its output still needs some correction by hand.</li>
+</ul>
+ 
+<h3>Next Steps</h3>
+<p>We plan to add keyframes after the collision, train the diagram detector on more examples, and test whether these videos help a collision anticipation model on real dashcam footage.</p>
+ 

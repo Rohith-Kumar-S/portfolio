@@ -55,10 +55,22 @@ function renderProjectCard(p) {
     var media = document.createElement("div");
     media.className = "card-media";
     var span = document.createElement("span");
-    var img = document.createElement("img");
-    img.src = p.thumbnail;
-    img.alt = p.title;
-    span.appendChild(img);
+    // A video thumbnail (.mp4/.webm) plays silently on loop; anything else is an image.
+    var thumb;
+    if (/\.(mp4|webm)$/i.test(p.thumbnail || "")) {
+        thumb = document.createElement("video");
+        thumb.src = p.thumbnail;
+        thumb.muted = true;
+        thumb.loop = true;
+        thumb.autoplay = true;
+        thumb.playsInline = true;
+        thumb.setAttribute("aria-label", p.title);
+    } else {
+        thumb = document.createElement("img");
+        thumb.src = p.thumbnail;
+        thumb.alt = p.title;
+    }
+    span.appendChild(thumb);
     media.appendChild(span);
 
     var body = document.createElement("div");

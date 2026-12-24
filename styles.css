@@ -234,7 +234,8 @@ p { margin-bottom: 1.5rem; text-align: left; font-size: 1.15rem; }
     overflow: hidden;
 }
 
-.card-media img {
+.card-media img,
+.card-media video {
     width: 100%;
     height: 100%;
     object-fit: cover;   /* scales image to fill container without stretching */
